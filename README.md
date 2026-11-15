@@ -10,18 +10,49 @@ The sample position is computed by applying the translation first, followed by p
 
 In code, the product is `T(th) @ T(chi) @ T(phi) @ T(translation) @ [0, 0, 0, 1]`. Here `T(th)`, `T(chi)` and `T(phi)` denote rotation matrices. Verify real motor axes and signs before using lab coordinates.
 
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.13, which uv fetches if it is missing. The package is not on PyPI, so work from a clone:
+
+<!-- test -->
+```bash
+git clone https://github.com/NaNIsaac/9c-sim
+cd 9c-sim
+uv sync
+```
+
+## Quick start
+
+<!-- test -->
+```bash
+uv run sample.py
+```
+
+This moves `shold` to 0.05 and `phi` to 180, then prints the sample origin in the lab frame:
+
+```text
+Motor shold moved to 0.05
+Motor phi moved to 180
+[5.000000e-02 3.061617e-18 0.000000e+00 1.000000e+00]
+```
+
+`Sample.get_global_pos` is the same calculation for any motor state: give it the six motor values and it returns the origin in the lab frame.
+
+## Documentation
+
+- `motor.py`: `Motor` (pydantic) with a position and soft limits that are checked on every assignment; `BeamlineState` with the six motors `th`, `phi`, `chi`, `shold`, `sx`, `sy`; `MotorManager` with `move`, `get_pos` and a `wh` printout.
+- `sample.py`: `Sample.get_global_pos`, the 4x4 homogeneous kinematic chain applied to the sample origin.
+- [The same chain in matrix multiplication order](docs/media/sample-chain.svg), and the [geometry convention](#geometry-convention) with the axis and sign of each step.
+- [What the model does not establish](#not-established): the four 9C facts still to be confirmed before these positions can be read as instrument positions.
+
+There is no detector arm, no q calculation and no diffraction calculation here. No 9C limit values are set: every motor defaults to minus to plus infinity, so the limit check only fires for limits you pass yourself.
+
 ## Scope and direction
 
 - **Implemented today:** six-motor state, soft-limit checks, and one sample-stage homogeneous-transform chain.
 - **Next:** separate generic frame/motor kinematics from beamline-specific configurations; validate configurations against available instrument references when appropriate.
 - **Long-term:** configurable beamlines with beam, sample, detector, scans, and simulated measurements; reusable for research planning, education, and a beamline-scientist simulation game.
 - **Boundaries:** instrument configuration and game/economy logic should not be hardcoded into the core kinematic mathematics. Keep any assumed geometry explicitly labeled; no claim that this is a calibrated PAL 9C instrument model.
-
-
-- `motor.py`: `Motor` (pydantic) with a position and soft limits that are checked on every assignment; `BeamlineState` with the six motors `th`, `phi`, `chi`, `shold`, `sx`, `sy`; `MotorManager` with `move`, `get_pos` and a `wh` printout.
-- `sample.py`: `Sample.get_global_pos`, the 4x4 homogeneous kinematic chain applied to the sample origin.
-
-There is no detector arm, no q calculation and no diffraction calculation here. No 9C limit values are set: every motor defaults to minus to plus infinity, so the limit check only fires for limits you pass yourself.
 
 ## Geometry convention
 
@@ -47,17 +78,9 @@ The code is checked against its own chain (below). These points are **not** chec
 
 Treat positions from this model as the model's, not as 9C positions, until those four are confirmed.
 
-## Run
+## Tests
 
-```bash
-uv sync
-uv run sample.py
-```
-
-This moves `shold` to 0.05 and `phi` to 180 and prints the sample origin in the lab frame, `[0.05, ~0, 0, 1]`.
-
-## Test
-
+<!-- test -->
 ```bash
 uv run --with pytest pytest
 ```
@@ -80,3 +103,7 @@ sample.py           Sample and the kinematic chain
 tests/test_sample.py
 conftest.py         puts this directory on sys.path for the tests
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
